@@ -1,0 +1,9 @@
+name: WorldHopper
+version: '${version}'
+
+main: dawnwalker.dev.worldHopper.WorldHopper
+api-version: '26.4'
+load: STARTUP
+
+libraries:
+  - org.postgresql:postgresql:42.7.4
