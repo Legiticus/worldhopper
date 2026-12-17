@@ -1,12 +1,12 @@
-package dawnwalker.dev.worldHopper;
+package dawnwalker.dev.worldhopper;
 
-import dawnwalker.dev.worldHopper.listeners.PortalListener;
-import dawnwalker.dev.worldHopper.utilities.Database;
+import dawnwalker.dev.worldhopper.listeners.PortalListener;
+import dawnwalker.dev.worldhopper.utilities.Database;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.plugin.java.JavaPlugin;
 
-public final class WorldHopper extends JavaPlugin {
+public final class OtherWorld extends JavaPlugin {
 
     private final Database database = new Database(this);
 

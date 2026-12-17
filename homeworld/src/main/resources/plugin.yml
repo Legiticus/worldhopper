@@ -1,7 +1,7 @@
-name: WorldHopper
+name: WorldHopper_HomeWorld
 version: '${version}'
 
-main: dawnwalker.dev.worldHopper.WorldHopper
+main: dawnwalker.dev.worldhopper.HomeWorld
 api-version: '26.4'
 load: STARTUP
 

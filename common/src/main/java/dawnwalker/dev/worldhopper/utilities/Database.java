@@ -1,7 +1,7 @@
-package dawnwalker.dev.worldHopper.utilities;
+package dawnwalker.dev.worldhopper.utilities;
 
-import dawnwalker.dev.worldHopper.WorldHopper;
 import net.kyori.adventure.text.Component;
+import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -12,7 +12,7 @@ import java.util.Properties;
 
 public class Database {
 
-    private final WorldHopper plugin;
+    private final JavaPlugin plugin;
 
     private String databaseUrl;
     private String databaseUsername;
@@ -20,7 +20,7 @@ public class Database {
 
     private Connection connection;
 
-    public Database(WorldHopper plugin) {
+    public Database(JavaPlugin plugin) {
         this.plugin = plugin;
     }
 

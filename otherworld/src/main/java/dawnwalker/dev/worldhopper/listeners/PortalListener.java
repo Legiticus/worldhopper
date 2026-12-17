@@ -1,6 +1,6 @@
-package dawnwalker.dev.worldHopper.listeners;
+package dawnwalker.dev.worldhopper.listeners;
 
-import dawnwalker.dev.worldHopper.GameConstants;
+import dawnwalker.dev.worldhopper.GameConstants;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;

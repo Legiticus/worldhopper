@@ -1,4 +1,4 @@
-package dawnwalker.dev.worldHopper;
+package dawnwalker.dev.worldhopper;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
