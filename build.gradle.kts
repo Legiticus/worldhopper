@@ -1,36 +1,23 @@
 plugins {
-    id("java-library")
-    id("xyz.jpenilla.run-paper") version "3.1.0"
+    id("com.gradleup.shadow") version "9.2.2" apply false
+    id("xyz.jpenilla.run-paper") version "3.1.0" apply false
 }
 
-repositories {
-    mavenCentral()
-    maven("https://repo.papermc.io/repository/maven-public/")
+// Register task to start Postgres docker container
+tasks.register<Exec>("dbUp") {
+    group = "worldhopper" // groups the task into './gradlew tasks'
+    description = "Starts the PostgreSQL container and waits until it is running."
+    commandLine("docker", "compose", "up", "-d", "--wait")
 }
 
-dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.4.build.+")
-    compileOnly("org.postgresql:postgresql:42.7.4")
+tasks.register<Exec>("dbDown") {
+    group = "worldhopper"
+    description = "Stops the PostgreSQL container and waits until it is finished running."
+    commandLine("docker", "compose", "down")
 }
 
-java {
-    toolchain.languageVersion = JavaLanguageVersion.of(25)
-}
-
-tasks {
-
-    runServer {
-        // Configure the Minecraft version for our task.
-        // This is the only required configuration besides applying the plugin.
-        // Your plugin's jar (or shadowJar if present) will be used automatically.
-        minecraftVersion("26.4")
-        jvmArgs("-Xms4G", "-Xmx4G")
-    }
-
-    processResources {
-        val props = mapOf("version" to version)
-        filesMatching("plugin.yml") {
-            expand(props)
-        }
-    }
+tasks.register("run") {
+    group = "worldhopper"
+    description = "Builds both plugins and runs both paper servers at the same time"
+    dependsOn(":homeworld:runServer", ":otherworld:runServer")
 }
