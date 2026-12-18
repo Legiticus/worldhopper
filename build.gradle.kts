@@ -1,6 +1,7 @@
 plugins {
     id("com.gradleup.shadow") version "9.2.2" apply false
     id("xyz.jpenilla.run-paper") version "3.1.0" apply false
+    id("xyz.jpenilla.run-velocity") version "3.1.0" apply false
 }
 
 // Register task to start Postgres docker container
@@ -18,6 +19,6 @@ tasks.register<Exec>("dbDown") {
 
 tasks.register("run") {
     group = "worldhopper"
-    description = "Builds both plugins and runs both paper servers at the same time"
-    dependsOn(":homeworld:runServer", ":otherworld:runServer")
+    description = "Builds both plugins, starts the velocity proxy, and runs both paper servers"
+    dependsOn(":proxy:runVelocity", ":homeworld:runServer", ":otherworld:runServer")
 }
