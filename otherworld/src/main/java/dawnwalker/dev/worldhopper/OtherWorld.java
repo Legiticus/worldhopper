@@ -12,7 +12,7 @@ public final class OtherWorld extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        getServer().getPluginManager().registerEvents(new PortalListener(), this);
+        getServer().getPluginManager().registerEvents(new PortalListener(this), this);
         var logger = getLogger();
 
         logger.info("Enabling WorldHopper Plugin...");
@@ -22,6 +22,9 @@ public final class OtherWorld extends JavaPlugin {
 
         logger.info("Connecting to database...");
         database.connectToDatabase();
+
+        logger.info("Registering plugin channels...");
+        this.getServer().getMessenger().registerOutgoingPluginChannel(this, "BungeeCord");
 
         getComponentLogger().info(
                 Component.text("Plugin Enabled", NamedTextColor.GREEN)
