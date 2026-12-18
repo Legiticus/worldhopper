@@ -4,7 +4,7 @@ plugins {
 rootProject.name = "WorldHopper"
 
 // Include projects
-include("common", "homeworld", "otherworld")
+include("common", "homeworld", "otherworld", "proxy")
 
 // Repositories for all projects declared once
 dependencyResolutionManagement {

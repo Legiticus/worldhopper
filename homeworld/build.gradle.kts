@@ -28,7 +28,7 @@ tasks {
     runServer {
         minecraftVersion("26.4.1")
         jvmArgs("-Xms2G", "-Xmx2G")
-        args("--port", "25566")
+        args("--host", "127.0.0.1", "--port", "25566", "--online-mode", "false")
 
         dependsOn(":dbUp") // Depends on Postgres server
     }
