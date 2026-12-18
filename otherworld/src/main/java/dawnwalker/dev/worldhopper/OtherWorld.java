@@ -23,6 +23,9 @@ public final class OtherWorld extends JavaPlugin {
         logger.info("Connecting to database...");
         database.connectToDatabase();
 
+        logger.info("Registering plugin channels...");
+        this.getServer().getMessenger().registerOutgoingPluginChannel(this, "BungeeCord");
+
         getComponentLogger().info(
                 Component.text("Plugin Enabled", NamedTextColor.GREEN)
         );

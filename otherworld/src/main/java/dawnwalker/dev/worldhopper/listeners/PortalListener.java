@@ -2,12 +2,9 @@ package dawnwalker.dev.worldhopper.listeners;
 
 import com.google.common.io.ByteArrayDataOutput;
 import com.google.common.io.ByteStreams;
-import dawnwalker.dev.worldhopper.GameConstants;
-import net.kyori.adventure.key.Key;
-import net.kyori.adventure.sound.Sound;
-import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.bukkit.Bukkit;
 import org.bukkit.PortalType;
-import org.bukkit.entity.Item;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -33,49 +30,33 @@ public class PortalListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPortalEntry(EntityPortalEnterEvent event) {
 
-        // Canceling event so no portal transfers work
-        event.setCancelled(true);
+        if (event.getPortalType() == PortalType.ENDER
+                && event.getEntity().getWorld().getEnvironment() == World.Environment.THE_END
+                && event.getEntity() instanceof Player player) {
 
-        if (event.getPortalType() == PortalType.ENDER) {
-            // Only fire if a player or item enters the portal
-            if (event.getEntity() instanceof Player player) {
-                player.teleport(GameConstants.PlayerSpawn);
+            event.setCancelled(true);
 
-                // If player has items in their inventory
-                if (!player.getInventory().isEmpty()) {
-                    player.sendMessage(
-                            MiniMessage.miniMessage().deserialize(
-                                    "<bold>One may not carry burdens to an unconquered world.</bold>"
-                            )
-                    );
+            // Clear player state (inventory and xp)
+            player.setLevel(0);
+            player.setExp(0.0f);
+            player.setTotalExperience(0);
+            player.getInventory().clear();
 
-                    // Play sound for player
-                    Sound sound = Sound.sound(
-                            Key.key("minecraft:block.end_portal.spawn"),
-                            Sound.Source.MASTER,
-                            1F,
-                            1F
-                    );
+            // Teleport player to world spawn to set location there
+            player.teleportAsync(Bukkit.getWorlds().getFirst().getSpawnLocation()).thenAccept(success -> {
+                if (success) {
+                    // Send player to otherworld if inventory empty
+                    ByteArrayDataOutput out = ByteStreams.newDataOutput();
+                    out.writeUTF("Connect");
+                    out.writeUTF("homeworld");
 
-                    player.playSound(sound, Sound.Emitter.self());
-                    return;
+                    player.sendPluginMessage(this.plugin, "BungeeCord", out.toByteArray());
+                }else {
+                    String error = "Failed to properly transfer %s to otherworld".formatted(player.getName());
+                    plugin.getComponentLogger().error(error);
                 }
+            });
 
-                // Send player to otherworld if inventory empty
-                ByteArrayDataOutput out = ByteStreams.newDataOutput();
-                out.writeUTF("Connect");
-                out.writeUTF("otherworld");
-
-                player.sendPluginMessage(this.plugin, "BungeeCord", out.toByteArray());
-
-            } else if (event.getEntity() instanceof Item item) {
-                event.setCancelled(true);
-                item.teleport(GameConstants.PlayerSpawn);
-            } else {
-                return;
-            }
-        }else {
-            return;
         }
 
     }
