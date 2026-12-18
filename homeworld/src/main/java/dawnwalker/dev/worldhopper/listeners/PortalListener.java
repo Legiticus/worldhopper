@@ -32,10 +32,13 @@ public class PortalListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPortalEntry(EntityPortalEnterEvent event) {
+
+        // Canceling event so no portal transfers work
+        event.setCancelled(true);
+
         if (event.getPortalType() == PortalType.ENDER) {
             // Only fire if a player or item enters the portal
             if (event.getEntity() instanceof Player player) {
-                event.setCancelled(true);
                 player.teleport(GameConstants.PlayerSpawn);
 
                 // If player has items in their inventory
