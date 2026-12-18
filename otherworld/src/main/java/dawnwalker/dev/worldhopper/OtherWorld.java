@@ -12,7 +12,7 @@ public final class OtherWorld extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        getServer().getPluginManager().registerEvents(new PortalListener(), this);
+        getServer().getPluginManager().registerEvents(new PortalListener(this), this);
         var logger = getLogger();
 
         logger.info("Enabling WorldHopper Plugin...");
