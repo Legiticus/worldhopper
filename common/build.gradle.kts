@@ -8,4 +8,5 @@ java {
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:26.4.1.build.+")
+    compileOnly("com.zaxxer:HikariCP:7.1.0")
 }
