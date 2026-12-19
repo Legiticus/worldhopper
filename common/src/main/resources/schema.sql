@@ -21,7 +21,17 @@ CREATE TABLE IF NOT EXISTS player_state (
 
 CREATE TABLE IF NOT EXISTS player_state_history (
     id              BIGINT          GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    player_uuid     UUID
-)
+    player_uuid     UUID            NOT NULL,
+    inventory       BYTEA,
+    held_slot       INTEGER         NOT NULL DEFAULT 0,     -- Should be between 0 and 8, but not enforced
+    xp_level        INTEGER         NOT NULL DEFAULT 0,
+    xp_progress     REAL            NOT NULL DEFAULT 0,
+    reason          TEXT            NOT NULL,               -- 'TRANSFER', 'AUTOSAVE', 'SHUTDOWN', 'QUIT'
+    server_name     TEXT            NOT NULL,
+    saved_at        TIMESTAMPTZ     NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS player_state_history_lookup
+    ON player_state_history (player_uuid, saved_at DESC);
 
 
