@@ -1,6 +1,24 @@
 plugins {
-    // Since the velocity project has no source code, no java plugin is required. This project only exists to hold tasks.
+    java
+    id("com.gradleup.shadow")       // Version from root build file
     id("xyz.jpenilla.run-velocity") // Version from root build file
+}
+
+java {
+    toolchain.languageVersion.set(JavaLanguageVersion.of(25))
+}
+
+dependencies {
+    compileOnly("com.velocitypowered:velocity-api:4.4.1")
+
+    // Runs the @Plugin annotations processor during compileJava which writes the velocity-plugin.json
+    annotationProcessor("com.velocitypowered:velocity-api:4.4.1")
+
+    // Database loaded into the plugin via shadow jar as velocity has no libraries loader
+    implementation("com.zaxxer:HikariCP:7.1.0")
+    implementation("org.postgresql:postgresql:42.7.15")
+    implementation(project(":common"))
+
 }
 
 // Copies files from version-controlled velocity.toml to Velocity run folder.

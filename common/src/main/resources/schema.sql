@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS player_state (
     xp_progress     REAL            NOT NULL DEFAULT 0,
     owner_session   UUID            REFERENCES server_session (session_id) ON DELETE SET NULL,
     owner_epoch     BIGINT          NOT NULL DEFAULT 0,     -- fencing token, +1 on every claim
-    updated_at      TIMESTAMPTZ     NOT NULL DEFAULT now()
+    updated_at      TIMESTAMPTZ     NOT NULL DEFAULT now(),
+    server_name     TEXT            NOT NULL DEFAULT 'homeworld'
 );
 
 CREATE TABLE IF NOT EXISTS player_state_history (
