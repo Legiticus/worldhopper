@@ -2,6 +2,7 @@ package dawnwalker.dev.worldhopper.listeners;
 
 import com.google.common.io.ByteArrayDataOutput;
 import com.google.common.io.ByteStreams;
+import dawnwalker.dev.worldhopper.utilities.PlayerState;
 import org.bukkit.Bukkit;
 import org.bukkit.PortalType;
 import org.bukkit.World;
@@ -35,12 +36,6 @@ public class PortalListener implements Listener {
                 && event.getEntity() instanceof Player player) {
 
             event.setCancelled(true);
-
-            // Clear player state (inventory and xp)
-            player.setLevel(0);
-            player.setExp(0.0f);
-            player.setTotalExperience(0);
-            player.getInventory().clear();
 
             // Teleport player to world spawn to set location there
             player.teleportAsync(Bukkit.getWorlds().getFirst().getSpawnLocation()).thenAccept(success -> {
