@@ -1,6 +1,7 @@
 
+BEGIN;
+SELECT pg_advisory_xact_lock(7461001); -- Transaction scoped advisory lock
 
---
 CREATE TABLE IF NOT EXISTS server_session (
     session_id      UUID            PRIMARY KEY,
     server_name     TEXT            NOT NULL,               -- 'homeworld' or 'otherworld'
@@ -34,4 +35,4 @@ CREATE TABLE IF NOT EXISTS player_state_history (
 CREATE INDEX IF NOT EXISTS player_state_history_lookup
     ON player_state_history (player_uuid, saved_at DESC);
 
-
+COMMIT;

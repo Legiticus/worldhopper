@@ -2,6 +2,7 @@ package dawnwalker.dev.worldhopper;
 
 import dawnwalker.dev.worldhopper.listeners.PortalListener;
 import dawnwalker.dev.worldhopper.utilities.Database;
+import dawnwalker.dev.worldhopper.utilities.listeners.InventoryCoordinationListeners;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -18,13 +19,19 @@ public final class HomeWorld extends JavaPlugin {
         logger.info("Enabling WorldHopper Plugin...");
 
         logger.info("Pulling properties...");
-        database.init();
+        database.init("homeworld");
 
         logger.info("Connecting to database...");
         database.connectToDatabase();
 
+        logger.info("Initializing database session...");
+        database.beginSession();
+
         logger.info("Registering plugin channels...");
         this.getServer().getMessenger().registerOutgoingPluginChannel(this, "BungeeCord");
+
+        logger.info("Registering inventory coordination listeners...");
+        this.getServer().getPluginManager().registerEvents(new InventoryCoordinationListeners(this, database), this);
 
         getComponentLogger().info(
                 Component.text("Plugin Enabled", NamedTextColor.GREEN)
