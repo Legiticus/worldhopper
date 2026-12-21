@@ -17,6 +17,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityPortalEnterEvent;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -221,7 +222,33 @@ public class CommonListeners implements Listener {
     }
 
 
-    //@EventHandler
-    //public void onPlayerDisconnect(PlayerQuitEvent)
+    @EventHandler
+    public void onPlayerDisconnect(PlayerQuitEvent event) {
+
+        Player player = event.getPlayer();
+
+        if (transferring.remove(player.getUniqueId())) {
+            return; // Already being handled by portal transfer event
+        }
+
+        PlayerState state = generateState(player);
+
+        CompletableFuture<Boolean> successFuture = database.saveAndMaybeReleaseAsync(state, false, "QUIT");
+
+        successFuture.thenAccept(
+                (success) -> {
+                    try {
+                        if (!success) {
+                            final String error = "Failed to save player [\"" + player.getName() + "\"] state on quit!";
+                            plugin.getComponentLogger().error(error);
+                        }
+                    }catch (Exception e) {
+                        final String error = "Failed to save player state on quit [\"" + player.getName() + "\"] state on quit!";
+                        plugin.getComponentLogger().error(error, e);
+                    }
+                }
+        );
+
+    }
 
 }

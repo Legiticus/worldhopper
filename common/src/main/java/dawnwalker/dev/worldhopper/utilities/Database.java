@@ -222,15 +222,15 @@ public class Database {
 
         final String SAVE = """
                 UPDATE player_state
-                    SET inventory = ?, xp_level = ?, xp_progress = ?, owner_session = CASE WHEN ? THEN NULL ELSE owner_session END,
+                    SET inventory = ?, held_slot = ?, xp_level = ?, xp_progress = ?, owner_session = CASE WHEN ? THEN NULL ELSE owner_session END,
                     updated_at = now()
                 WHERE player_uuid = ? AND owner_session = ? AND owner_epoch = ?;
                 """;
 
         final String HISTORY = """
                 INSERT INTO player_state_history
-                    (player_uuid, inventory, xp_level, xp_progress, reason, server_name)
-                VALUES (?,?,?,?,?,?);
+                    (player_uuid, inventory, held_slot, xp_level, xp_progress, reason, server_name)
+                VALUES (?,?,?,?,?,?,?);
                 """;
 
         try (Connection conn = dataSource.getConnection()) {
@@ -241,20 +241,22 @@ public class Database {
 
                     // SAVE sets
                     save.setBytes(1, state.getInventoryBytes());
-                    save.setInt(2, state.getLevel());
-                    save.setFloat(3, state.getProgress());
-                    save.setBoolean(4, release);
-                    save.setObject(5, state.getUuid());
-                    save.setObject(6, serverSession);
-                    save.setLong(7, state.getEpoch());
+                    save.setInt(2, state.getHeldSlot());
+                    save.setInt(3, state.getLevel());
+                    save.setFloat(4, state.getProgress());
+                    save.setBoolean(5, release);
+                    save.setObject(6, state.getUuid());
+                    save.setObject(7, serverSession);
+                    save.setLong(8, state.getEpoch());
 
                     // HISTORY sets
                     history.setObject(1, state.getUuid());
                     history.setBytes(2, state.getInventoryBytes());
-                    history.setInt(3, state.getLevel());
-                    history.setFloat(4, state.getProgress());
-                    history.setString(5, reason);
-                    history.setString(6, serverName);
+                    history.setInt(3, state.getHeldSlot());
+                    history.setInt(4, state.getLevel());
+                    history.setFloat(5, state.getProgress());
+                    history.setString(6, reason);
+                    history.setString(7, serverName);
 
                     save.executeUpdate();
                     history.executeUpdate();
