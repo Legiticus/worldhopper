@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.*;
 import java.util.Properties;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 public class Database {
 
@@ -222,7 +223,7 @@ public class Database {
         final String SAVE = """
                 UPDATE player_state
                     SET inventory = ?, xp_level = ?, xp_progress = ?, owner_session = CASE WHEN ? THEN NULL ELSE owner_session END,
-                    update_at = now()
+                    updated_at = now()
                 WHERE player_uuid = ? AND owner_session = ? AND owner_epoch = ?;
                 """;
 
@@ -256,7 +257,7 @@ public class Database {
                     history.setString(6, serverName);
 
                     save.executeUpdate();
-                    save.executeUpdate();
+                    history.executeUpdate();
 
                     conn.commit();
                     conn.setAutoCommit(true);
@@ -278,6 +279,16 @@ public class Database {
 
         }
 
+    }
+
+    public CompletableFuture<Boolean> saveAndMaybeReleaseAsync(PlayerState state, boolean release, String reason) {
+        return CompletableFuture.supplyAsync(() -> {
+           return saveAndMaybeRelease(state, release, reason);
+        });
+    }
+
+    public String getServerName() {
+        return this.serverName;
     }
 
 }

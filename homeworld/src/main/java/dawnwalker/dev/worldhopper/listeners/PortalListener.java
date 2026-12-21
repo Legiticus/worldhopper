@@ -2,7 +2,7 @@ package dawnwalker.dev.worldhopper.listeners;
 
 import com.google.common.io.ByteArrayDataOutput;
 import com.google.common.io.ByteStreams;
-import dawnwalker.dev.worldhopper.GameConstants;
+import dawnwalker.dev.worldhopper.utilities.GameConstants;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -39,7 +39,7 @@ public class PortalListener implements Listener {
         if (event.getPortalType() == PortalType.ENDER) {
             // Only fire if a player or item enters the portal
             if (event.getEntity() instanceof Player player) {
-                player.teleport(GameConstants.PlayerSpawn);
+                player.teleport(GameConstants.HOMEWORLD_SPAWN);
 
                 // If player has items in their inventory
                 if (!player.getInventory().isEmpty()) {
@@ -70,7 +70,7 @@ public class PortalListener implements Listener {
 
             } else if (event.getEntity() instanceof Item item) {
                 event.setCancelled(true);
-                item.teleport(GameConstants.PlayerSpawn);
+                item.teleport(GameConstants.HOMEWORLD_SPAWN);
             } else {
                 return;
             }
