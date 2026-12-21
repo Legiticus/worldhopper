@@ -31,7 +31,7 @@ public class InventoryCoordinationListeners implements Listener {
     public void onPreLogin(AsyncPlayerPreLoginEvent event) {
         UUID id = event.getUniqueId();
         try {
-            for (int attempt = 0; attempt < 20; attempt++) {     // up to ~10 s
+            for (int attempt = 0; attempt < 10; attempt++) {     // up to ~5 s
                 PlayerState state = database.claimPlayerState(id);
                 if (state != null) {
                     pendingJoins.put(id, state);
@@ -41,7 +41,7 @@ public class InventoryCoordinationListeners implements Listener {
                 Thread.sleep(500);                               // the previous server is still releasing
             }
             event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
-                    Component.text("Your inventory is still being saved on another world. Try again in a few seconds."));
+                    Component.text("There was an error processing your inventory. Try again in a few seconds."));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, Component.text("Server is shutting down."));

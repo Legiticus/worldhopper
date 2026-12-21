@@ -147,7 +147,7 @@ public class Database {
 
             } catch (SQLException | RuntimeException e) {
                 String error = "Error occurred while registering server session.\nREGISTER: " + register.toString() + "\nCLEAR: " + clearSessions.toString();
-                plugin.getComponentLogger().error(error);
+                plugin.getComponentLogger().error(error, e);
             }
 
         } catch (SQLException | RuntimeException e) {
@@ -164,7 +164,10 @@ public class Database {
     public PlayerState claimPlayerState(UUID playerID) {
 
         final String CLAIM = """
-            UPDATE      player_state p
+            INSERT INTO player_state AS p (player_uuid, owner_session)
+            VALUES (?,?)
+            ON CONFLICT (player_uuid)
+            DO UPDATE
             SET         owner_session = ?, owner_epoch = p.owner_epoch + 1
             WHERE       p.player_uuid = ?
                 AND (p.owner_session IS NULL
@@ -180,11 +183,14 @@ public class Database {
 
             // A separate try/catch to enable printing of SQL in case of error
             try {
-                ps.setObject(1, this.serverSession);
-                ps.setObject(2, playerID);
+                ps.setObject(1, playerID);
+                ps.setObject(2, this.serverSession);
+
                 ps.setObject(3, this.serverSession);
-                ps.setInt(4, 15);
-                ps.setQueryTimeout(5); // The number of seconds the server cancels the statement after
+                ps.setObject(4, playerID);
+                ps.setObject(5, this.serverSession);
+                ps.setInt(6, 15);
+                ps.setQueryTimeout(7); // The number of seconds the server cancels the statement after
 
                 try (ResultSet rs = ps.executeQuery()) {
                     if (!rs.next()) return null; // !rs.next() = 0 rows = not claimed
@@ -200,7 +206,7 @@ public class Database {
 
             }catch (SQLException e) {
                 String error = "Error occurred while claiming player information.\nSQL: " + ps.toString();
-                plugin.getComponentLogger().error(error);
+                plugin.getComponentLogger().error(error, e);
             }
             ps.setObject(1, this.serverName);
         }catch (SQLException e) {
@@ -260,7 +266,7 @@ public class Database {
                     conn.rollback();
 
                     String error = "Error occurred while updating player information.\nSAVE: " + save.toString() + "\nHISTORY: " + history.toString();
-                    plugin.getComponentLogger().error(error);
+                    plugin.getComponentLogger().error(error, e);
                     conn.setAutoCommit(true);
                     return false;
                 }
