@@ -1,5 +1,6 @@
 package dawnwalker.dev.worldhopper;
 
+import dawnwalker.dev.worldhopper.listeners.PlayerJoinEvents;
 import dawnwalker.dev.worldhopper.listeners.PortalListener;
 import dawnwalker.dev.worldhopper.utilities.Database;
 import dawnwalker.dev.worldhopper.utilities.listeners.CommonListeners;
@@ -13,10 +14,11 @@ public final class HomeWorld extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        //getServer().getPluginManager().registerEvents(new PortalListener(this), this);
         var logger = getLogger();
 
         logger.info("Enabling WorldHopper Plugin...");
+        //getServer().getPluginManager().registerEvents(new PlayerJoinEvents(this), this);
+        getServer().getPluginManager().registerEvents(new PortalListener(this), this);
 
         logger.info("Pulling properties...");
         database.init("homeworld");
@@ -30,7 +32,7 @@ public final class HomeWorld extends JavaPlugin {
         logger.info("Registering plugin channels...");
         this.getServer().getMessenger().registerOutgoingPluginChannel(this, "BungeeCord");
 
-        logger.info("Registering inventory coordination listeners...");
+        logger.info("Registering  listeners...");
         this.getServer().getPluginManager().registerEvents(new CommonListeners(this, database), this);
 
         getComponentLogger().info(

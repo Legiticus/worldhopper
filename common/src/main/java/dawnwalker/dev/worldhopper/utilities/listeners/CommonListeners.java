@@ -9,10 +9,12 @@ import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.PortalType;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityPortalEnterEvent;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
@@ -22,10 +24,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -36,19 +35,12 @@ public class CommonListeners implements Listener {
 
     private final Map<UUID, PlayerState> pendingJoins = new ConcurrentHashMap<>();
     private final Map<UUID, Long> ownedEpochs = new ConcurrentHashMap<>();
-    private final List<UUID> transferring = new ArrayList<>();
+    private final Set<UUID> transferring = new HashSet<>();
 
     public CommonListeners(JavaPlugin plugin, Database database) {
         this.plugin = plugin;
         this.database = database;
     }
-
-    /*
-    public CommonListeners(JavaPlugin plugin, Database database, Consumer<EntityPortalEnterEvent> portalTransferFunction) {
-        this.plugin = plugin;
-        this.database = database;
-    }
-    */
 
     protected void applyState(Player player, PlayerState state) {
 
@@ -124,7 +116,52 @@ public class CommonListeners implements Listener {
 
     }
 
-    @EventHandler
+    private void transferPlayerAsync(Player player, String serverName, Location resetLocation) {
+
+        PlayerState state = generateState(player);
+        TransferUtilities.clearPlayer(player);
+        TransferUtilities.clearPlayerEffects(player);
+
+        CompletableFuture<Boolean> teleportPlayer = player.teleportAsync(resetLocation);
+
+        CompletableFuture<Boolean> successFuture = teleportPlayer.thenCompose((teleported) -> {
+            if (!teleported) {
+                final String error = "Failed to reset player location [\"" + player.getName() + "\"] on portal transfer!";
+                plugin.getComponentLogger().error(error);
+
+                return CompletableFuture.completedFuture(false);
+            }
+
+            return database.saveAndMaybeReleaseAsync(state, true, "TRANSFER");
+        });
+
+        successFuture.thenAccept(
+                (success) -> {
+                    Bukkit.getScheduler().runTask(plugin, () -> {
+                        try {
+                            if (success) {
+                                TransferUtilities.transferPlayer(this.plugin, player, serverName);
+                                return;
+                            }else {
+                                final String error = "Failed to save and release player [\"" + player.getName() + "\"] state on portal transfer!";
+                                plugin.getComponentLogger().error(error);
+                            }
+                        }catch (Exception e) {
+                            final String error = "Failed to save and transfer [\"" + player.getName() + "\"] state on portal transfer!";
+                            plugin.getComponentLogger().error(error, e);
+                        }
+
+                        // On failure, undo
+                        applyState(player, state);
+                        transferring.remove(player.getUniqueId());
+
+                    });
+                }
+        );
+
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onPortalEntry(EntityPortalEnterEvent event) {
 
         if (event.getEntity() instanceof Player player) {
@@ -134,86 +171,25 @@ public class CommonListeners implements Listener {
                 if (event.getPortalType() == PortalType.ENDER
                         && event.getEntity().getWorld().getEnvironment() == World.Environment.THE_END) {
 
+                    // Ensure transferring players do not receive multiple transfer requests
+                    if (!transferring.add(player.getUniqueId())) return;
+
                     event.setCancelled(true);
 
-                    // Teleport player to world spawn to set location there
-                    player.teleportAsync(Bukkit.getWorlds().getFirst().getSpawnLocation()).thenAccept(result -> {
-                        if (result) {
-                            // Send player to otherworld if inventory empty
-                            transferring.add(player.getUniqueId());
-                            PlayerState state = generateState(player);
-                            TransferUtilities.clearPlayer(player);
+                    transferPlayerAsync(player, "homeworld", Bukkit.getWorlds().getFirst().getSpawnLocation());
 
-                            CompletableFuture<Boolean> successFuture = database.saveAndMaybeReleaseAsync(state, true, "TRANSFER");
-
-                            successFuture.thenAccept(
-                                    (success) -> {
-                                        if (success) {
-                                            TransferUtilities.transferPlayer(this.plugin, player, "homeworld");
-                                        }else {
-                                            final String error = "Failed to save player [\"" + player.getName() + "\"] state on portal transfer!";
-                                            plugin.getComponentLogger().error(error);
-                                        }
-                                    }
-                            );
-                        }else {
-                            String error = "Failed to properly transfer %s to otherworld".formatted(player.getName());
-                            plugin.getComponentLogger().error(error);
-                        }
-                    });
                 }
             } else if (database.getServerName().equals("homeworld")) {
 
+                // Cancels all portal events
                 event.setCancelled(true);
 
-                // If player has items in their inventory
-                if (!player.getInventory().isEmpty()) {
-                    player.teleport(GameConstants.HOMEWORLD_SPAWN);
+                // Ensure transferring players do not receive multiple transfer requests
+                if (!transferring.add(player.getUniqueId())) return;
 
-                    player.sendMessage(
-                            MiniMessage.miniMessage().deserialize(
-                                    "<bold>One may not carry burdens to an unconquered world.</bold>"
-                            )
-                    );
-
-                    // Play sound for player
-                    Sound sound = Sound.sound(
-                            Key.key("minecraft:block.end_portal.spawn"),
-                            Sound.Source.MASTER,
-                            1F,
-                            1F
-                    );
-
-                    player.playSound(sound, Sound.Emitter.self());
-                    return;
+                if (event.getPortalType() == PortalType.ENDER) {
+                    transferPlayerAsync(player, "otherworld", GameConstants.HOMEWORLD_SPAWN);
                 }
-
-                // Send player to otherworld if inventory empty
-                player.teleport(GameConstants.HOMEWORLD_SPAWN);
-                transferring.add(player.getUniqueId());
-                PlayerState state = generateState(player);
-                TransferUtilities.clearPlayer(player);
-
-                CompletableFuture<Boolean> successFuture = database.saveAndMaybeReleaseAsync(state, true, "TRANSFER");
-
-                successFuture.thenAccept(
-                        (success) -> {
-                            try {
-                                if (success) {
-                                    TransferUtilities.transferPlayer(this.plugin, player, "otherworld");
-                                }else {
-                                    final String error = "Failed to save player [\"" + player.getName() + "\"] state on portal transfer!";
-                                    plugin.getComponentLogger().error(error);
-                                }
-                            }catch (Exception e) {
-                                final String error = "Failed to save and transfer [\"" + player.getName() + "\"] state on portal transfer!";
-                                plugin.getComponentLogger().error(error, e);
-                            }
-                        }
-                );
-
-                TransferUtilities.transferPlayer(this.plugin, player, "otherworld");
-
 
             }
 
