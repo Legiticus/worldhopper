@@ -169,7 +169,7 @@ public class Database {
             VALUES (?,?)
             ON CONFLICT (player_uuid)
             DO UPDATE
-            SET         owner_session = ?, owner_epoch = p.owner_epoch + 1
+            SET         owner_session = ?, owner_epoch = p.owner_epoch + 1, server_name = ?
             WHERE       p.player_uuid = ?
                 AND (p.owner_session IS NULL
                     OR p.owner_session = ?
@@ -184,14 +184,21 @@ public class Database {
 
             // A separate try/catch to enable printing of SQL in case of error
             try {
+                // New player values
                 ps.setObject(1, playerID);
                 ps.setObject(2, this.serverSession);
 
+                // Existing player update
                 ps.setObject(3, this.serverSession);
-                ps.setObject(4, playerID);
-                ps.setObject(5, this.serverSession);
-                ps.setInt(6, 15);
-                ps.setQueryTimeout(7); // The number of seconds the server cancels the statement after
+                ps.setString(4, this.serverName);
+
+                // Existing player where clause
+                ps.setObject(5, playerID);
+                ps.setObject(6, this.serverSession);
+
+                ps.setInt(7, 15);
+
+                ps.setQueryTimeout(5); // The number of seconds the server cancels the statement after
 
                 try (ResultSet rs = ps.executeQuery()) {
                     if (!rs.next()) return null; // !rs.next() = 0 rows = not claimed
@@ -287,6 +294,34 @@ public class Database {
         return CompletableFuture.supplyAsync(() -> {
            return saveAndMaybeRelease(state, release, reason);
         });
+    }
+
+    public String getPlayerServerName(UUID playerID) {
+        final String QUERY = """
+                SELECT server_name FROM player_state p
+                WHERE p.player_uuid = ?
+                """;
+
+        try (Connection conn = dataSource.getConnection()) {
+            try (PreparedStatement serverQuery = conn.prepareStatement(QUERY)) {
+                try {
+                    serverQuery.setObject(1, playerID);
+
+                    ResultSet result = serverQuery.executeQuery();
+                    if (!result.next()) return null;
+                    return result.getString("server_name");
+
+                } catch (SQLException | RuntimeException e) {
+                    String error = "Error occurred while retrieving player server name.\nSQL: " + serverQuery.toString();
+                    plugin.getComponentLogger().error(error, e);
+                }
+            }
+
+        } catch (SQLException e) {
+            plugin.getComponentLogger().error("Error occurred while retrieving player server name.", e);
+        }
+
+        return null;
     }
 
     public String getServerName() {
