@@ -106,6 +106,9 @@ public class ProxyDatabase {
     }
 
     public String getPlayerServerName(UUID playerID) {
+        if (dataSource == null) {
+            return null;
+        }
         final String QUERY = """
                 SELECT server_name FROM player_state p
                 WHERE p.player_uuid = ?
@@ -131,6 +134,12 @@ public class ProxyDatabase {
         }
 
         return null;
+    }
+
+    public void close() {
+        if (dataSource != null) {
+            dataSource.close();
+        }
     }
 
 }

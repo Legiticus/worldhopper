@@ -36,3 +36,14 @@ tasks.runVelocity {
     velocityVersion("4.4.1")
     dependsOn(copyVelocityConfig)
 }
+dependencies {
+    testImplementation(platform("org.junit:junit-bom:5.13.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testImplementation("com.velocitypowered:velocity-api:4.4.1") // compileOnly is not on the test classpath
+}
+
+tasks.test {
+    useJUnitPlatform()
+    testLogging { events("passed", "skipped", "failed") }
+}

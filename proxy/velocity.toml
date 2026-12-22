@@ -134,7 +134,9 @@ show-ping-requests = false
 # loses connection to the server without an explicit disconnect message by attempting to fall the
 # user back, except in the case of read timeouts. BungeeCord will disconnect the user instead. You
 # can disable this setting to use the BungeeCord behavior.
-failover-on-unexpected-server-disconnect = true
+# WorldHopper: false. Each world owns its players' inventories; a crashed world must disconnect its players,
+# never fail them over to the other world (ServerKickHandler also enforces this).
+failover-on-unexpected-server-disconnect = false
 
 # Declares the proxy commands to 1.13+ clients.
 announce-proxy-commands = true
