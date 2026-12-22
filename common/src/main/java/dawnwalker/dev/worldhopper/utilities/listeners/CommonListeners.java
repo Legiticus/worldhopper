@@ -4,6 +4,7 @@ import dawnwalker.dev.worldhopper.utilities.Database;
 import dawnwalker.dev.worldhopper.utilities.GameConstants;
 import dawnwalker.dev.worldhopper.utilities.PlayerState;
 import dawnwalker.dev.worldhopper.utilities.TransferUtilities;
+import dawnwalker.dev.worldhopper.utilities.watchdogs.ServerTransferWatchdog;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
@@ -42,7 +43,7 @@ public class CommonListeners implements Listener {
         this.database = database;
     }
 
-    protected void applyState(Player player, PlayerState state) {
+    public static void applyState(Player player, PlayerState state) {
 
         PlayerInventory inv = player.getInventory();
 
@@ -62,7 +63,7 @@ public class CommonListeners implements Listener {
 
     }
 
-    protected PlayerState generateState(Player player) {
+    private PlayerState generateState(Player player) {
 
         UUID playerID = player.getUniqueId();
         PlayerInventory inv = player.getInventory();
@@ -159,6 +160,10 @@ public class CommonListeners implements Listener {
                 }
         );
 
+        ServerTransferWatchdog watchdog = new ServerTransferWatchdog(plugin, database);
+
+        watchdog.checkAndRestoreTransferAfterDelay(player, ownedEpochs, 7);
+
     }
 
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
@@ -171,10 +176,10 @@ public class CommonListeners implements Listener {
                 if (event.getPortalType() == PortalType.ENDER
                         && event.getEntity().getWorld().getEnvironment() == World.Environment.THE_END) {
 
+                    event.setCancelled(true);
+
                     // Ensure transferring players do not receive multiple transfer requests
                     if (!transferring.add(player.getUniqueId())) return;
-
-                    event.setCancelled(true);
 
                     transferPlayerAsync(player, "homeworld", Bukkit.getWorlds().getFirst().getSpawnLocation());
 
