@@ -116,7 +116,7 @@ public class BlockEvents implements Listener {
     }
 
     //--------------------------------------------
-    //BLOCK BREAK EVENTS
+    // BLOCK BREAK EVENTS
     //--------------------------------------------
 
     /**
