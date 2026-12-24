@@ -1,5 +1,6 @@
 package dawnwalker.dev.worldhopper;
 
+import dawnwalker.dev.worldhopper.listeners.BlockEvents;
 import dawnwalker.dev.worldhopper.listeners.PortalListener;
 import dawnwalker.dev.worldhopper.utilities.Database;
 import dawnwalker.dev.worldhopper.utilities.listeners.CommonListeners;
@@ -24,6 +25,7 @@ public final class HomeWorld extends JavaPlugin {
 
         logger.info("Enabling WorldHopper Plugin...");
         getServer().getPluginManager().registerEvents(new PortalListener(this), this);
+        getServer().getPluginManager().registerEvents(new BlockEvents(), this);
 
         // Created here (not in a field initializer) so the plugin logger is guaranteed to exist
         database = new Database(getSLF4JLogger());
