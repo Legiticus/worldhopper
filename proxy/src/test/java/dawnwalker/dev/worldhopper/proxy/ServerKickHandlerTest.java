@@ -43,8 +43,8 @@ class ServerKickHandlerTest {
         return stub(RegisteredServer.class, "getServerInfo", new ServerInfo(name, new InetSocketAddress("127.0.0.1", port)));
     }
 
-    private static final RegisteredServer HOMEWORLD = server("homeworld", 25566);
-    private static final RegisteredServer OTHERWORLD = server("otherworld", 25567);
+    private static final RegisteredServer HOMEWORLD = server("homeworld", 25571);
+    private static final RegisteredServer OTHERWORLD = server("otherworld", 25572);
 
     /**
      * @param kickedBy            the server that kicked / could not be reached
