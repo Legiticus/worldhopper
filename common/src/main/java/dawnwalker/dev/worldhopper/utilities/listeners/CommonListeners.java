@@ -5,7 +5,6 @@ import dawnwalker.dev.worldhopper.utilities.GameConstants;
 import dawnwalker.dev.worldhopper.utilities.PlayerState;
 import dawnwalker.dev.worldhopper.utilities.SaveResult;
 import dawnwalker.dev.worldhopper.utilities.TransferUtilities;
-import dawnwalker.dev.worldhopper.utilities.watchdogs.Watchdog;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -39,14 +38,13 @@ import java.util.concurrent.*;
  *     <li>Pre-login (async): wait for any save of this player still in flight here, then claim the row.</li>
  *     <li>Join: apply the claimed state. A claim whose join never happens is released after a timeout.</li>
  *     <li>While online: autosave without releasing.</li>
- *     <li>Leaving: by portal (save + release, then Connect; the watchdog restores them if the hop fails),
+ *     <li>Leaving: by portal (save + release, then Connect; if the hop fails the proxy disconnects them and the next
+ *     login restores the saved state),
  *     by quitting (save + release), or by shutdown (synchronous save + release in {@link #shutdown()}).</li>
  * </ol>
  */
 public class CommonListeners implements Listener {
 
-    /** How long a portal hop may take before the watchdog assumes it failed. */
-    private static final long TRANSFER_TIMEOUT_SECONDS = 10;
     /** How long a claim made in pre-login waits for the matching join before it is released. */
     private static final long PENDING_JOIN_TIMEOUT_SECONDS = 30;
     private static final long AUTOSAVE_SECONDS = 60;
@@ -55,7 +53,6 @@ public class CommonListeners implements Listener {
 
     private final JavaPlugin plugin;
     private final Database database;
-    private final Watchdog watchdog;
 
     /** Claimed in pre-login, applied on join. */
     private final Map<UUID, PlayerState> pendingJoins = new ConcurrentHashMap<>();
@@ -73,7 +70,6 @@ public class CommonListeners implements Listener {
     public CommonListeners(JavaPlugin plugin, Database database) {
         this.plugin = plugin;
         this.database = database;
-        this.watchdog = new Watchdog(plugin);
     }
 
     /** Starts the heartbeat and autosave tasks. Call once from onEnable after the session was registered. */
@@ -357,35 +353,6 @@ public class CommonListeners implements Listener {
                 }
             }
         }
-    }
-
-    /** Main thread. The hop was sent but the player is still here: the target was unreachable or refused them. */
-    private void recoverFailedTransfer(Player player, String serverName) {
-        UUID id = player.getUniqueId();
-        if (!transferring.contains(id)) return;
-
-        plugin.getComponentLogger().warn("{} is still here {}s after transferring to {}; restoring their state",
-                player.getName(), TRANSFER_TIMEOUT_SECONDS, serverName);
-        player.sendMessage(Component.text("Could not reach " + serverName + ". Restoring your inventory...",
-                NamedTextColor.YELLOW));
-
-        // We released the player when saving, so claim them back; the stored row is exactly what they carried.
-        database.claimPlayerStateAsync(id).thenAccept(state -> onMainThread(() -> {
-            if (!player.isConnected()) {
-                // Left while we were reclaiming: hand the lease straight back.
-                if (state != null) database.releaseIfOwnedAsync(id, state.getEpoch());
-                return;
-            }
-            transferring.remove(id);
-            if (state == null) {
-                player.kick(Component.text("Your player data is in use on another server. Please reconnect.",
-                        NamedTextColor.RED));
-                return;
-            }
-            ownedEpochs.put(id, state.getEpoch());
-            applyState(player, state);
-            lastSavedFingerprint.put(id, fingerprint(state));
-        }));
     }
 
     // ------------------------------------------------------------------------------------------------------------

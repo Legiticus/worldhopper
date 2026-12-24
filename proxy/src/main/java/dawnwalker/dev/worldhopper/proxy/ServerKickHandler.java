@@ -32,13 +32,16 @@ public final class ServerKickHandler {
                 .map(current -> !current.getServer().equals(event.getServer()))
                 .orElse(false);
 
+        // Every case disconnects. Set it as the event's result (don't call player.disconnect() here): Velocity acts
+        // on the result after the event, so a direct disconnect would still be followed by the old result.
+        event.setResult(KickedFromServerEvent.DisconnectPlayer.create(reason));
+
         if (event.kickedDuringServerConnect() && stillOnAnotherServer) {
-            // A portal hop failed (target offline, or its pre-login refused them). The player is still on their previous server.
-            event.getPlayer().disconnect(reason);
-            logger.info("{} could not join {}; staying on their current server", event.getPlayer().getUsername(), server);
+            // A portal hop failed (target offline, or its pre-login refused them). The source server already saved
+            // and released them, so disconnecting is safe: their quit is skipped and the next login restores the save.
+            logger.info("{} could not join {}; disconnecting them", event.getPlayer().getUsername(), server);
         } else {
             // They lost the server they were playing on (shutdown/crash), or their first server is down at login.
-            event.setResult(KickedFromServerEvent.DisconnectPlayer.create(reason));
             logger.info("{} was kicked from {}; disconnecting instead of moving them", event.getPlayer().getUsername(), server);
         }
     }

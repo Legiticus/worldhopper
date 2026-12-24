@@ -107,8 +107,8 @@ class ServerKickHandlerTest {
 
         handler.onKicked(e);
 
-        var result = assertInstanceOf(KickedFromServerEvent.Notify.class, e.getResult());
-        assertEquals("Connection refused", plain(result.getMessageComponent()));
+        var result = assertInstanceOf(KickedFromServerEvent.DisconnectPlayer.class, e.getResult());
+        assertEquals("Connection refused", plain(result.getReasonComponent()));
     }
 
     @Test
