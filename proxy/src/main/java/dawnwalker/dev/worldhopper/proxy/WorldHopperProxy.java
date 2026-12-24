@@ -51,18 +51,26 @@ public final class WorldHopperProxy {
         logger.info("Connecting to database...");
         database.connectToDatabase();
 
+        logger.info("Registering kick handler...");
+        server.getEventManager().register(this, new ServerKickHandler(logger));
+
     }
 
     @Subscribe
     public EventTask onChooseInitialServer(PlayerChooseInitialServerEvent event) {
         return EventTask.async(() -> {
             String target = database.getPlayerServerName(event.getPlayer().getUniqueId());
-            server.getServer(target).ifPresent((event::setInitialServer));
+            if (target == null) {
+                return; // new player (or database unavailable): keep Velocity's choice from 'try'
+            }
+            server.getServer(target).ifPresent(event::setInitialServer);
         });
     }
 
     @Subscribe
-    public void onProxyShutdown(ProxyShutdownEvent event) {}
+    public void onProxyShutdown(ProxyShutdownEvent event) {
+        database.close();
+    }
 
 
 }
