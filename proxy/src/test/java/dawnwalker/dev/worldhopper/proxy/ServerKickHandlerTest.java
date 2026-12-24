@@ -101,7 +101,7 @@ class ServerKickHandlerTest {
     }
 
     @Test
-    void failedPortalHopKeepsThePlayerOnTheirCurrentServer() {
+    void failedPortalHopDisconnectsPlayer() {
         // On homeworld, portal sends them to otherworld, otherworld refuses/unreachable
         KickedFromServerEvent e = event(OTHERWORLD, HOMEWORLD, Component.text("Connection refused"), true);
 

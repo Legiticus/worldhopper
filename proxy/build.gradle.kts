@@ -36,6 +36,8 @@ tasks.runVelocity {
     velocityVersion("4.4.1")
     dependsOn(copyVelocityConfig)
 }
+
+// Testing dependencies
 dependencies {
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")

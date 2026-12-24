@@ -33,9 +33,8 @@ public final class ServerKickHandler {
                 .orElse(false);
 
         if (event.kickedDuringServerConnect() && stillOnAnotherServer) {
-            // A portal hop failed (target offline, or its pre-login refused them). The player is still on their
-            // previous server: leave them there and just tell them. That backend's watchdog restores their items.
-            event.setResult(KickedFromServerEvent.Notify.create(reason));
+            // A portal hop failed (target offline, or its pre-login refused them). The player is still on their previous server.
+            event.getPlayer().disconnect(reason);
             logger.info("{} could not join {}; staying on their current server", event.getPlayer().getUsername(), server);
         } else {
             // They lost the server they were playing on (shutdown/crash), or their first server is down at login.

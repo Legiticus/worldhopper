@@ -5,7 +5,7 @@ import dawnwalker.dev.worldhopper.utilities.GameConstants;
 import dawnwalker.dev.worldhopper.utilities.PlayerState;
 import dawnwalker.dev.worldhopper.utilities.SaveResult;
 import dawnwalker.dev.worldhopper.utilities.TransferUtilities;
-import dawnwalker.dev.worldhopper.utilities.watchdogs.ServerTransferWatchdog;
+import dawnwalker.dev.worldhopper.utilities.watchdogs.Watchdog;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -55,7 +55,7 @@ public class CommonListeners implements Listener {
 
     private final JavaPlugin plugin;
     private final Database database;
-    private final ServerTransferWatchdog watchdog;
+    private final Watchdog watchdog;
 
     /** Claimed in pre-login, applied on join. */
     private final Map<UUID, PlayerState> pendingJoins = new ConcurrentHashMap<>();
@@ -73,7 +73,7 @@ public class CommonListeners implements Listener {
     public CommonListeners(JavaPlugin plugin, Database database) {
         this.plugin = plugin;
         this.database = database;
-        this.watchdog = new ServerTransferWatchdog(plugin);
+        this.watchdog = new Watchdog(plugin);
     }
 
     /** Starts the heartbeat and autosave tasks. Call once from onEnable after the session was registered. */
@@ -331,7 +331,6 @@ public class CommonListeners implements Listener {
                     return; // left while saving; nothing else to do, the data is safe
                 }
                 TransferUtilities.transferPlayer(this.plugin, player, serverName);
-                watchdog.watch(player, TRANSFER_TIMEOUT_SECONDS, () -> recoverFailedTransfer(player, serverName));
             }
             case REJECTED -> {
                 // Another server owns this player now, so our copy is stale. Restoring it would duplicate items.
